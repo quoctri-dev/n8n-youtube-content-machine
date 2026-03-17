@@ -145,108 +145,34 @@
       "parameters": {
         "operation": "update",
         "documentId": {
-          "__rl": true,
-          "value": "",
-          "mode": "list"
+          "mode": "list",
+          "value": ""
         },
         "sheetName": {
-          "__rl": true,
-          "value": "Sheet1",
-          "mode": "list"
+          "mode": "list",
+          "value": "Sheet1"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "youtube_url": "={{ $json.youtube_url }}",
-            "status": "done",
+            "video_title": "={{ $json.video_title }}",
+            "status": "Done",
             "x_thread": "={{ $json.x_thread }}",
             "linkedin_post": "={{ $json.linkedin_post }}",
             "blog_intro": "={{ $json.blog_intro }}",
             "processed_date": "={{ $json.processed_date }}"
-          },
-          "matchingColumns": [
-            "youtube_url"
-          ],
-          "schema": [
-            {
-              "id": "youtube_url",
-              "displayName": "youtube_url",
-              "required": false,
-              "defaultMatch": true,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "video_title",
-              "displayName": "video_title",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": true
-            },
-            {
-              "id": "status",
-              "displayName": "status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            },
-            {
-              "id": "x_thread",
-              "displayName": "x_thread",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            },
-            {
-              "id": "linkedin_post",
-              "displayName": "linkedin_post",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            },
-            {
-              "id": "blog_intro",
-              "displayName": "blog_intro",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            },
-            {
-              "id": "processed_date",
-              "displayName": "processed_date",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            }
-          ]
+          }
         },
-        "options": {}
+        "options": {
+          "columnToMatchOn": "youtube_url",
+          "valueToMatchOn": "={{ $json.youtube_url }}"
+        }
       },
       "id": "node-sheets-update",
-      "name": "Sheets Update",
+      "name": "Update Sheet",
       "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [1570, 300],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "",
-          "name": "Google Sheets account"
-        }
-      }
+      "typeVersion": 4.5,
+      "position": [1570, 300]
     }
   ],
   "pinData": {},
@@ -267,7 +193,7 @@
       "main": [[{ "node": "Parse Response", "type": "main", "index": 0 }]]
     },
     "Parse Response": {
-      "main": [[{ "node": "Sheets Update", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Update Sheet", "type": "main", "index": 0 }]]
     }
   },
   "active": false,
