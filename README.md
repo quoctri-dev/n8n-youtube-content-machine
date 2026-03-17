@@ -14,24 +14,27 @@
 └───────────────────────┬─────────────────────────────────────────┘
                         │ row added trigger
                         ▼
-               ┌─────────────────┐
-               │   n8n (Docker)  │
-               │                 │
-               │  Extract Video  │
-               │       ID        │
-               │       ↓         │
-               │  Transcript  ───┼──► transcript-service:8000
-               │   Service       │    (Python + FastAPI + Docker)
-               │       ↓         │
-               │  AI Router  ────┼──► Gemini API (swappable)
-               │       ↓         │
-               │  Parse Output   │
-               │  (X + LinkedIn  │
-               │   + Blog Intro) │
-               │       ↓         │
-               │ Sheets Update   │
-               └─────────────────┘
+          ┌─────────────────────────┐
+          │  n8n — shared instance  │
+          │  from Project 1         │
+          │  http://localhost:5678  │
+          │                         │
+          │  Extract Video ID       │
+          │       ↓                 │
+          │  HTTP → localhost:8000 ─┼──► transcript-service (this repo)
+          │  (Transcript Service)   │    Python + FastAPI + Docker
+          │       ↓                 │
+          │  AI Router ─────────────┼──► Gemini API (swappable)
+          │       ↓                 │
+          │  Parse Output           │
+          │  (X + LinkedIn          │
+          │   + Blog Intro)         │
+          │       ↓                 │
+          │  Sheets Update          │
+          └─────────────────────────┘
 ```
+
+> **Note:** n8n is NOT included in this docker-compose. Use the shared n8n instance from Project 1 running at `http://localhost:5678`. This repo only runs the `transcript-service`.
 
 **Workflow: 7 Nodes**
 ```
@@ -42,6 +45,7 @@
 ## Prerequisites
 
 - Docker + Docker Compose
+- n8n running at `http://localhost:5678` (from Project 1 or standalone)
 - Google AI Studio API key (free): https://aistudio.google.com
 - Google account (for Sheets trigger)
 
@@ -52,21 +56,18 @@
 git clone https://github.com/quoctri-dev/n8n-youtube-content-machine.git
 cd n8n-youtube-content-machine
 
-# 2. Configure secrets
-cp .env.example .env
-# Edit .env — add GEMINI_API_KEY and N8N_ENCRYPTION_KEY
-
-# 3. Start services
+# 2. Start transcript service
 docker-compose up -d --build
 
-# 4. Test transcript service
+# 3. Test transcript service
 curl http://localhost:8000/health
 # Expected: {"status":"ok"}
 
 curl "http://localhost:8000/transcript/dQw4w9WgXcQ/summary-ready?max_words=500"
 # Expected: JSON with transcript data
 
-# Access n8n: http://localhost:5678
+# 4. Use existing n8n at http://localhost:5678
+# Import workflow from workflows/ folder
 ```
 
 ## Google Sheets Template
@@ -97,6 +98,14 @@ Create a sheet with these 7 columns:
 - `lang` — language code (default: `en`)
 - `max_words` — max words for summary-ready (default: `3000`)
 
+## Calling from n8n
+
+In n8n HTTP Request node, use `http://localhost:8000` (transcript-service runs on host network, accessible from n8n via localhost):
+
+```
+GET http://localhost:8000/transcript/{{ $json.video_id }}/summary-ready?max_words=3000
+```
+
 ## AI Provider Swap
 
 Only 2 things to change when switching provider:
@@ -123,14 +132,13 @@ docker-compose logs transcript-service
 - Try a different `lang` parameter: `?lang=vi` or `?lang=en`
 - Some videos disable transcript access
 
-**3. n8n "connection refused" to transcript-service**
-- From inside n8n Docker, use `http://transcript-service:8000` (not localhost)
-- Services communicate via Docker internal network
+**3. n8n cannot reach transcript-service**
+- n8n runs on host → use `http://localhost:8000`
+- If n8n runs inside Docker on a different compose project → use host IP or `host.docker.internal:8000`
 
 **4. AI response parse error**
 - Check AI Router node response in n8n execution log
-- Verify GEMINI_API_KEY is set correctly in `.env`
-- Ensure prompt output format matches TITLE/META/CONTENT pattern
+- Verify GEMINI_API_KEY is set in n8n credentials
 
 **5. Google Sheets not updating**
 - Verify OAuth2 credentials are connected in n8n
@@ -138,9 +146,8 @@ docker-compose logs transcript-service
 
 ## Security
 
-- API keys stored in `.env` (never committed)
-- `.env.example` is the safe template for collaborators
-- n8n credentials encrypted with `N8N_ENCRYPTION_KEY`
+- API keys stored in n8n's encrypted credential store
+- `.env.example` is the safe template for any local overrides
 
 ## License
 
