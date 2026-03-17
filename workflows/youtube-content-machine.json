@@ -133,10 +133,10 @@
     },
     {
       "parameters": {
-        "jsCode": "// === AI RESPONSE PARSER ===\n// Swap provider: chỉ đổi dòng extractText bên dưới\n\n// --- GEMINI (default) ---\nconst extractText = $input.first().json.candidates[0].content.parts[0].text;\n\n// --- OPENAI (uncomment khi swap) ---\n// const extractText = $input.first().json.choices[0].message.content;\n\n// --- CLAUDE (uncomment khi swap) ---\n// const extractText = $input.first().json.content[0].text;\n\n// === PARSE OUTPUT ===\nconst text = extractText;\n\nconst xThreadMatch = text.match(/X_THREAD:\\s*([\\s\\S]*?)(?=\\nLINKEDIN:|$)/);\nconst linkedinMatch = text.match(/LINKEDIN:\\s*([\\s\\S]*?)(?=\\nBLOG_INTRO:|$)/);\nconst blogIntroMatch = text.match(/BLOG_INTRO:\\s*([\\s\\S]*)/);\n\nconst videoId = $('Set Prompt').first().json.video_id || '';\nconst youtubeUrl = $('Set Prompt').first().json.youtube_url || '';\n\nreturn [{\n  json: {\n    video_id: videoId,\n    youtube_url: youtubeUrl,\n    x_thread: xThreadMatch ? xThreadMatch[1].trim() : '',\n    linkedin_post: linkedinMatch ? linkedinMatch[1].trim() : '',\n    blog_intro: blogIntroMatch ? blogIntroMatch[1].trim() : '',\n    processed_date: new Date().toISOString()\n  }\n}];"
+        "jsCode": "// === AI RESPONSE PARSER — Multi-format ===\n// Khi swap provider: CHI doi dong extractText\n\n// --- GEMINI ---\nconst extractText = $input.first().json.candidates[0].content.parts[0].text;\n\n// --- OPENAI (uncomment khi swap) ---\n// const extractText = $input.first().json.choices[0].message.content;\n\n// --- CLAUDE (uncomment khi swap) ---\n// const extractText = $input.first().json.content[0].text;\n\n// === PARSE 3 FORMATS (KHONG DOI khi swap provider) ===\nconst text = extractText;\n\nconst xMatch = text.match(/===X_THREAD===([\\s\\S]*?)===LINKEDIN_POST===/);\nconst xThread = xMatch ? xMatch[1].trim() : 'Parse error: X thread not found';\n\nconst liMatch = text.match(/===LINKEDIN_POST===([\\s\\S]*?)===BLOG_INTRO===/);\nconst linkedinPost = liMatch ? liMatch[1].trim() : 'Parse error: LinkedIn post not found';\n\nconst blogMatch = text.match(/===BLOG_INTRO===([\\s\\S]*?)===VIDEO_TITLE===/);\nconst blogIntro = blogMatch ? blogMatch[1].trim() : 'Parse error: blog intro not found';\n\nconst titleMatch = text.match(/===VIDEO_TITLE===([\\s\\S]*)/);\nconst videoTitle = titleMatch ? titleMatch[1].trim() : 'Untitled';\n\nreturn [{\n  json: {\n    video_title: videoTitle,\n    x_thread: xThread,\n    linkedin_post: linkedinPost,\n    blog_intro: blogIntro,\n    youtube_url: $input.first().json.youtube_url || '',\n    processed_date: new Date().toISOString().split('T')[0]\n  }\n}];"
       },
       "id": "node-parse-response",
-      "name": "Parse AI Response",
+      "name": "Parse Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [1350, 300]
@@ -264,9 +264,9 @@
       "main": [[{ "node": "AI Router", "type": "main", "index": 0 }]]
     },
     "AI Router": {
-      "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Parse Response", "type": "main", "index": 0 }]]
     },
-    "Parse AI Response": {
+    "Parse Response": {
       "main": [[{ "node": "Sheets Update", "type": "main", "index": 0 }]]
     }
   },
