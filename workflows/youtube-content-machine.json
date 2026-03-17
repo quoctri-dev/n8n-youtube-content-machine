@@ -72,31 +72,26 @@
     },
     {
       "parameters": {
+        "mode": "manual",
         "assignments": {
           "assignments": [
             {
-              "id": "assign-prompt",
+              "id": "prompt",
               "name": "prompt",
-              "value": "=You are a content repurposing expert. Based on the YouTube video transcript below, generate 3 pieces of content.\n\nVideo transcript:\n{{ $json.transcript }}\n\nGenerate the following (output format STRICT — follow exactly):\n\nX_THREAD:\nTweet 1: [hook — max 280 chars]\nTweet 2: [key insight 1 — max 280 chars]\nTweet 3: [key insight 2 — max 280 chars]\nTweet 4: [key insight 3 — max 280 chars]\nTweet 5: [call to action — max 280 chars]\n\nLINKEDIN:\n[Professional LinkedIn post, 150-200 words, with 3-5 relevant hashtags at the end]\n\nBLOG_INTRO:\n[Engaging blog introduction, 250-300 words, with an H1 title on the first line]",
+              "value": "=You are a content repurposing expert. I'll give you a YouTube video transcript.\nCreate 3 pieces of content from it. Follow each format EXACTLY.\n\nTRANSCRIPT:\n\"\"\"\n{{ $json.transcript }}\n\"\"\"\n\nOUTPUT FORMAT (follow STRICTLY):\n\n===X_THREAD===\nWrite a Twitter/X thread (5-7 tweets). Rules:\n- Tweet 1: Hook — surprising insight or bold claim from the video\n- Tweets 2-5: Key points with specific details/numbers from the transcript\n- Tweet 6: Practical takeaway the reader can use TODAY\n- Last tweet: CTA — \"Follow for more [topic]\" + mention original video\n- Each tweet: max 280 chars, standalone readable\n- Use line breaks between tweets, number them 1/, 2/, etc.\n\n===LINKEDIN_POST===\nWrite a LinkedIn post (150-200 words). Rules:\n- Start with a hook line (question or bold statement)\n- 3-4 short paragraphs (2-3 sentences each)\n- Include 1 specific insight or number from the video\n- End with a question to drive comments\n- Professional but conversational tone\n- Add 3-5 relevant hashtags at the end\n\n===BLOG_INTRO===\nWrite a blog intro paragraph (80-120 words). Rules:\n- Hook the reader with the problem the video addresses\n- Briefly mention what the video covers\n- End with what the reader will learn\n- SEO-friendly, include the main topic naturally\n- Write in third person or second person (not first person)\n\n===VIDEO_TITLE===\nSuggest a catchy title for this content (max 70 chars).",
               "type": "string"
             },
             {
-              "id": "assign-video-id",
+              "id": "video_id",
               "name": "video_id",
-              "value": "={{ $('Extract Video ID').first().json.video_id }}",
+              "value": "={{ $json.video_id }}",
               "type": "string"
             },
             {
-              "id": "assign-youtube-url",
+              "id": "youtube_url",
               "name": "youtube_url",
-              "value": "={{ $('Extract Video ID').first().json.youtube_url }}",
+              "value": "={{ $('Extract Video ID').item.json.youtube_url }}",
               "type": "string"
-            },
-            {
-              "id": "assign-word-count",
-              "name": "word_count",
-              "value": "={{ $json.word_count }}",
-              "type": "number"
             }
           ]
         },
