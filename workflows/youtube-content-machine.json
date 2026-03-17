@@ -37,7 +37,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Extract video ID from various YouTube URL formats:\n// https://www.youtube.com/watch?v=dQw4w9WgXcQ\n// https://youtu.be/dQw4w9WgXcQ\n// https://youtube.com/shorts/dQw4w9WgXcQ\n\nconst url = $input.first().json.youtube_url || '';\n\nconst patterns = [\n  /(?:v=|youtu\\.be\\/|shorts\\/)([a-zA-Z0-9_-]{11})/\n];\n\nlet videoId = null;\nfor (const pattern of patterns) {\n  const match = url.match(pattern);\n  if (match) {\n    videoId = match[1];\n    break;\n  }\n}\n\nif (!videoId) {\n  throw new Error(`Cannot extract video ID from URL: ${url}`);\n}\n\nreturn [{\n  json: {\n    ...($input.first().json),\n    video_id: videoId\n  }\n}];"
+        "jsCode": "// Extract YouTube video ID from various URL formats\nconst url = $input.first().json.youtube_url;\nlet videoId = '';\nif (url.includes('youtu.be/')) {\n  videoId = url.split('youtu.be/')[1].split('?')[0];\n} else if (url.includes('v=')) {\n  videoId = url.split('v=')[1].split('&')[0];\n} else if (url.includes('/shorts/')) {\n  videoId = url.split('/shorts/')[1].split('?')[0];\n} else {\n  videoId = url.trim();\n}\nreturn [{\n  json: {\n    youtube_url: url,\n    video_id: videoId\n  }\n}];"
       },
       "id": "node-extract-video-id",
       "name": "Extract Video ID",
