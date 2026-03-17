@@ -1,0 +1,281 @@
+{
+  "name": "YouTube Content Machine",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "node-sheets-trigger",
+      "name": "Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract video ID from various YouTube URL formats:\n// https://www.youtube.com/watch?v=dQw4w9WgXcQ\n// https://youtu.be/dQw4w9WgXcQ\n// https://youtube.com/shorts/dQw4w9WgXcQ\n\nconst url = $input.first().json.youtube_url || '';\n\nconst patterns = [\n  /(?:v=|youtu\\.be\\/|shorts\\/)([a-zA-Z0-9_-]{11})/\n];\n\nlet videoId = null;\nfor (const pattern of patterns) {\n  const match = url.match(pattern);\n  if (match) {\n    videoId = match[1];\n    break;\n  }\n}\n\nif (!videoId) {\n  throw new Error(`Cannot extract video ID from URL: ${url}`);\n}\n\nreturn [{\n  json: {\n    ...($input.first().json),\n    video_id: videoId\n  }\n}];"
+      },
+      "id": "node-extract-video-id",
+      "name": "Extract Video ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://localhost:8000/transcript/{{ $json.video_id }}/summary-ready",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "max_words",
+              "value": "3000"
+            },
+            {
+              "name": "lang",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-transcript-service",
+      "name": "Transcript Service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [690, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-prompt",
+              "name": "prompt",
+              "value": "=You are a content repurposing expert. Based on the YouTube video transcript below, generate 3 pieces of content.\n\nVideo transcript:\n{{ $json.transcript }}\n\nGenerate the following (output format STRICT — follow exactly):\n\nX_THREAD:\nTweet 1: [hook — max 280 chars]\nTweet 2: [key insight 1 — max 280 chars]\nTweet 3: [key insight 2 — max 280 chars]\nTweet 4: [key insight 3 — max 280 chars]\nTweet 5: [call to action — max 280 chars]\n\nLINKEDIN:\n[Professional LinkedIn post, 150-200 words, with 3-5 relevant hashtags at the end]\n\nBLOG_INTRO:\n[Engaging blog introduction, 250-300 words, with an H1 title on the first line]",
+              "type": "string"
+            },
+            {
+              "id": "assign-video-id",
+              "name": "video_id",
+              "value": "={{ $('Extract Video ID').first().json.video_id }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-youtube-url",
+              "name": "youtube_url",
+              "value": "={{ $('Extract Video ID').first().json.youtube_url }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-word-count",
+              "name": "word_count",
+              "value": "={{ $json.word_count }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-prompt",
+      "name": "Set Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [910, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify($json.prompt) }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.7,\n    \"maxOutputTokens\": 4096\n  }\n}",
+        "options": {}
+      },
+      "id": "node-ai-router",
+      "name": "AI Router - Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1130, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Gemini API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// === AI RESPONSE PARSER ===\n// Swap provider: chỉ đổi dòng extractText bên dưới\n\n// --- GEMINI (default) ---\nconst extractText = $input.first().json.candidates[0].content.parts[0].text;\n\n// --- OPENAI (uncomment khi swap) ---\n// const extractText = $input.first().json.choices[0].message.content;\n\n// --- CLAUDE (uncomment khi swap) ---\n// const extractText = $input.first().json.content[0].text;\n\n// === PARSE OUTPUT ===\nconst text = extractText;\n\nconst xThreadMatch = text.match(/X_THREAD:\\s*([\\s\\S]*?)(?=\\nLINKEDIN:|$)/);\nconst linkedinMatch = text.match(/LINKEDIN:\\s*([\\s\\S]*?)(?=\\nBLOG_INTRO:|$)/);\nconst blogIntroMatch = text.match(/BLOG_INTRO:\\s*([\\s\\S]*)/);\n\nconst videoId = $('Set Prompt').first().json.video_id || '';\nconst youtubeUrl = $('Set Prompt').first().json.youtube_url || '';\n\nreturn [{\n  json: {\n    video_id: videoId,\n    youtube_url: youtubeUrl,\n    x_thread: xThreadMatch ? xThreadMatch[1].trim() : '',\n    linkedin_post: linkedinMatch ? linkedinMatch[1].trim() : '',\n    blog_intro: blogIntroMatch ? blogIntroMatch[1].trim() : '',\n    processed_date: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-parse-response",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1350, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "youtube_url": "={{ $json.youtube_url }}",
+            "status": "done",
+            "x_thread": "={{ $json.x_thread }}",
+            "linkedin_post": "={{ $json.linkedin_post }}",
+            "blog_intro": "={{ $json.blog_intro }}",
+            "processed_date": "={{ $json.processed_date }}"
+          },
+          "matchingColumns": [
+            "youtube_url"
+          ],
+          "schema": [
+            {
+              "id": "youtube_url",
+              "displayName": "youtube_url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video_title",
+              "displayName": "video_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "x_thread",
+              "displayName": "x_thread",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "linkedin_post",
+              "displayName": "linkedin_post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "blog_intro",
+              "displayName": "blog_intro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processed_date",
+              "displayName": "processed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-sheets-update",
+      "name": "Sheets Update",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1570, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Sheets Trigger": {
+      "main": [[{ "node": "Extract Video ID", "type": "main", "index": 0 }]]
+    },
+    "Extract Video ID": {
+      "main": [[{ "node": "Transcript Service", "type": "main", "index": 0 }]]
+    },
+    "Transcript Service": {
+      "main": [[{ "node": "Set Prompt", "type": "main", "index": 0 }]]
+    },
+    "Set Prompt": {
+      "main": [[{ "node": "AI Router - Gemini", "type": "main", "index": 0 }]]
+    },
+    "AI Router - Gemini": {
+      "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }]]
+    },
+    "Parse AI Response": {
+      "main": [[{ "node": "Sheets Update", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
