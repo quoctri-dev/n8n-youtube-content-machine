@@ -107,24 +107,29 @@
       "parameters": {
         "method": "POST",
         "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify($json.prompt) }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.7,\n    \"maxOutputTokens\": 4096\n  }\n}",
         "options": {}
       },
       "id": "node-ai-router",
-      "name": "AI Router - Gemini",
+      "name": "AI Router",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1130, 300],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Gemini API Key"
-        }
-      }
+      "position": [1130, 300]
     },
     {
       "parameters": {
@@ -256,9 +261,9 @@
       "main": [[{ "node": "Set Prompt", "type": "main", "index": 0 }]]
     },
     "Set Prompt": {
-      "main": [[{ "node": "AI Router - Gemini", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "AI Router", "type": "main", "index": 0 }]]
     },
-    "AI Router - Gemini": {
+    "AI Router": {
       "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }]]
     },
     "Parse AI Response": {
