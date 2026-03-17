@@ -48,7 +48,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=http://localhost:8000/transcript/{{ $json.video_id }}/summary-ready",
+        "url": "=http://host.docker.internal:8000/transcript/{{ $json.video_id }}/summary-ready",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
