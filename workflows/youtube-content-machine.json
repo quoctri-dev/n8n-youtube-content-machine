@@ -64,8 +64,8 @@
         },
         "options": {}
       },
-      "id": "node-transcript-service",
-      "name": "Transcript Service",
+      "id": "node-get-transcript",
+      "name": "Get Transcript",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [690, 300]
@@ -255,9 +255,9 @@
       "main": [[{ "node": "Extract Video ID", "type": "main", "index": 0 }]]
     },
     "Extract Video ID": {
-      "main": [[{ "node": "Transcript Service", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Get Transcript", "type": "main", "index": 0 }]]
     },
-    "Transcript Service": {
+    "Get Transcript": {
       "main": [[{ "node": "Set Prompt", "type": "main", "index": 0 }]]
     },
     "Set Prompt": {
