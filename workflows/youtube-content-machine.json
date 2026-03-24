@@ -107,13 +107,11 @@
       "parameters": {
         "method": "POST",
         "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "x-goog-api-key",
-              "value": "={{ $env.GEMINI_API_KEY }}"
-            },
             {
               "name": "Content-Type",
               "value": "application/json"
@@ -129,11 +127,17 @@
       "name": "AI Router",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1130, 300]
+      "position": [1130, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER",
+          "name": "Gemini API Key"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "// === AI RESPONSE PARSER — Multi-format ===\n// Khi swap provider: CHI doi dong extractText\n\n// --- GEMINI ---\nconst extractText = $input.first().json.candidates[0].content.parts[0].text;\n\n// --- OPENAI (uncomment khi swap) ---\n// const extractText = $input.first().json.choices[0].message.content;\n\n// --- CLAUDE (uncomment khi swap) ---\n// const extractText = $input.first().json.content[0].text;\n\n// === PARSE 3 FORMATS (KHONG DOI khi swap provider) ===\nconst text = extractText;\n\nconst xMatch = text.match(/===X_THREAD===([\\s\\S]*?)===LINKEDIN_POST===/);\nconst xThread = xMatch ? xMatch[1].trim() : 'Parse error: X thread not found';\n\nconst liMatch = text.match(/===LINKEDIN_POST===([\\s\\S]*?)===BLOG_INTRO===/);\nconst linkedinPost = liMatch ? liMatch[1].trim() : 'Parse error: LinkedIn post not found';\n\nconst blogMatch = text.match(/===BLOG_INTRO===([\\s\\S]*?)===VIDEO_TITLE===/);\nconst blogIntro = blogMatch ? blogMatch[1].trim() : 'Parse error: blog intro not found';\n\nconst titleMatch = text.match(/===VIDEO_TITLE===([\\s\\S]*)/);\nconst videoTitle = titleMatch ? titleMatch[1].trim() : 'Untitled';\n\nreturn [{\n  json: {\n    video_title: videoTitle,\n    x_thread: xThread,\n    linkedin_post: linkedinPost,\n    blog_intro: blogIntro,\n    youtube_url: $input.first().json.youtube_url || '',\n    processed_date: new Date().toISOString().split('T')[0]\n  }\n}];"
+        "jsCode": "// === AI RESPONSE PARSER — Auto-detect provider ===\nconst response = $input.first().json;\nlet extractText = '';\nlet detectedProvider = 'unknown';\n\nif (response.candidates && response.candidates[0]) {\n  extractText = response.candidates[0].content.parts[0].text;\n  detectedProvider = 'gemini';\n} else if (response.content && response.content[0]) {\n  extractText = response.content[0].text;\n  detectedProvider = 'claude';\n} else if (response.choices && response.choices[0]) {\n  extractText = response.choices[0].message.content;\n  detectedProvider = 'openai';\n}\n\n// === PARSE 3 FORMATS ===\nconst text = extractText;\n\nconst xMatch = text.match(/===X_THREAD===([\\s\\S]*?)===LINKEDIN_POST===/);\nconst xThread = xMatch ? xMatch[1].trim() : 'Parse error: X thread not found';\n\nconst liMatch = text.match(/===LINKEDIN_POST===([\\s\\S]*?)===BLOG_INTRO===/);\nconst linkedinPost = liMatch ? liMatch[1].trim() : 'Parse error: LinkedIn post not found';\n\nconst blogMatch = text.match(/===BLOG_INTRO===([\\s\\S]*?)===VIDEO_TITLE===/);\nconst blogIntro = blogMatch ? blogMatch[1].trim() : 'Parse error: blog intro not found';\n\nconst titleMatch = text.match(/===VIDEO_TITLE===([\\s\\S]*)/);\nconst videoTitle = titleMatch ? titleMatch[1].trim() : 'Untitled';\n\nreturn [{\n  json: {\n    video_title: videoTitle,\n    x_thread: xThread,\n    linkedin_post: linkedinPost,\n    blog_intro: blogIntro,\n    youtube_url: $input.first().json.youtube_url || '',\n    processed_date: new Date().toISOString().split('T')[0],\n    status: 'Done',\n    ai_provider: detectedProvider\n  }\n}];"
       },
       "id": "node-parse-response",
       "name": "Parse Response",
@@ -153,20 +157,10 @@
           "value": "Sheet1"
         },
         "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "video_title": "={{ $json.video_title }}",
-            "status": "Done",
-            "x_thread": "={{ $json.x_thread }}",
-            "linkedin_post": "={{ $json.linkedin_post }}",
-            "blog_intro": "={{ $json.blog_intro }}",
-            "processed_date": "={{ $json.processed_date }}"
-          }
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["youtube_url"]
         },
-        "options": {
-          "columnToMatchOn": "youtube_url",
-          "valueToMatchOn": "={{ $json.youtube_url }}"
-        }
+        "options": {}
       },
       "id": "node-sheets-update",
       "name": "Update Sheet",

@@ -108,12 +108,9 @@ GET http://localhost:8000/transcript/{{ $json.video_id }}/summary-ready?max_word
 
 ## AI Provider Swap
 
-Only 2 things to change when switching provider:
+Only 1 node needs changes when switching provider — **AI Router**. Update the HTTP URL + credential. Parse Response auto-detects Gemini/Claude/OpenAI from response shape (no code changes needed).
 
-1. **AI Router node** — update the HTTP URL + auth header
-2. **Parse AI Response node** — uncomment matching `extractText` line
-
-| Provider | URL | Response path |
+| Provider | URL | Auto-detected |
 |----------|-----|---------------|
 | Gemini (default) | `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` | `candidates[0].content.parts[0].text` |
 | OpenAI | `api.openai.com/v1/chat/completions` | `choices[0].message.content` |
